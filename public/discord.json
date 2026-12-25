@@ -1,0 +1,38 @@
+{
+  "anggota": {
+    "manager": "540803403685560321",
+    "designer": "",
+    "frontend": "603590307698835465",
+    "backend": "",
+    "creator": ""
+  },
+  "status": {
+    "online": "working",
+    "idle": "away",
+    "dnd": "meeting",
+    "offline": "away",
+    "game": "gaming",
+    "streaming": "creative"
+  },
+  "aplikasiKerja": [
+    "Visual Studio Code",
+    "Visual Studio",
+    "Code",
+    "Cursor",
+    "IntelliJ IDEA",
+    "WebStorm",
+    "PyCharm",
+    "Android Studio",
+    "Figma",
+    "Adobe Photoshop",
+    "Adobe Illustrator",
+    "Adobe Premiere Pro",
+    "Adobe After Effects",
+    "Blender",
+    "Unity",
+    "Unreal Editor",
+    "Godot",
+    "Notion"
+  ],
+  "server": "wss://api.lanyard.rest/socket"
+}
