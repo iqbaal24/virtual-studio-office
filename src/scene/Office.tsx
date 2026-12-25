@@ -41,15 +41,17 @@ function Clickable({ parts, hint, at, onUse, children }: { parts: Built; hint: s
 }
 
 function Workstation({ id }: { id: MemberId }) {
-  const parts = useMemo(() => buildDesk(id), [id]), s = DESKS[id], name = useOffice((x) => x.names[id])
+  const parts = useMemo(() => buildDesk(id), [id]), s = DESKS[id], name = useOffice((x) => x.names[id]), here = useOffice((x) => x.team.includes(id))
   const [g, tex] = useMemo(() => { const [c, g] = canvas(512, 288); return [g, texture(c)] as const }, [])
   const last = useRef(-1)
   useFrame(({ clock }) => {
+    if (!here) return
     const slot = Math.floor(clock.elapsedTime * 3 + IDS.indexOf(id) / 5)
     if (slot === last.current) return
     last.current = slot; const st = useOffice.getState(); drawScreen(g, id, performance.now() / 1000, st.status[id], st.names[id]); tex.needsUpdate = true
   })
   const lap = id === 'manager'
+  if (!here) return <Model parts={parts} /> // meja kosong: layar mati
   return (
     <Clickable parts={parts} hint={`Lihat layar ${name}`} at={[s.x + Math.sin(s.h) * 0.8, 1.55, s.z + Math.cos(s.h) * 0.8]} onUse={() => useOffice.setState({ dialog: { kind: 'screen', id } })}>
       <group position={[s.x, 0, s.z]} rotation-y={s.h}>
@@ -78,9 +80,9 @@ function GamingStation() {
   )
 }
 function Presentation() {
-  const m = useOffice((s) => s.meeting), office = useOffice((s) => s.settings.office), names = useOffice((s) => s.names)
+  const m = useOffice((s) => s.meeting), office = useOffice((s) => s.settings.office), names = useOffice((s) => s.names), team = useOffice((s) => s.team)
   const [g, tex] = useMemo(() => { const [c, g] = canvas(1024, 576); return [g, texture(c)] as const }, [])
-  useEffect(() => { drawSlide(g, m ? m.slide : -1, office, names); tex.needsUpdate = true }, [m, office, names, g, tex])
+  useEffect(() => { drawSlide(g, m ? m.slide : -1, office, names, team); tex.needsUpdate = true }, [m, office, names, team, g, tex])
   return <mesh position={[-HX + 0.062, 1.55, -3.5]} rotation-y={Math.PI / 2}><planeGeometry args={[2.36, 1.33]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
 }
 function Whiteboard() {

@@ -1,6 +1,6 @@
 import { Component, useEffect, useState, type ReactNode } from 'react'
 import { ArrowDownToLine, Coffee, Gamepad2, LayoutDashboard, Map as MapIcon, Minus, Monitor, MousePointerClick, PanelRight, Plus, Presentation, RotateCcw, RotateCw, Home, Settings as Gear, Users, X } from 'lucide-react'
-import { IDS, type Status } from './data/team'
+import type { Status } from './data/team'
 import { useDiscord } from './discord/useDiscord'
 import { loadModels } from './scene/characters'
 import { Labels } from './scene/Labels'
@@ -43,7 +43,7 @@ export default function App() {
     if (!s.settings.auto) return
     const t = setInterval(() => {
       const x = useOffice.getState(); if (x.meeting) return
-      const id = IDS[Math.floor(Math.random() * IDS.length)]; if (x.moving[id] || x.selected === id || x.discord[id]) return
+      const id = x.team[Math.floor(Math.random() * x.team.length)]; if (!id || x.moving[id] || x.selected === id || x.discord[id]) return
       x.setStatus(id, x.status[id] === 'working' ? (['available', 'away', 'break', 'gaming'] as Status[])[Math.floor(Math.random() * 4)] : 'working')
     }, 12000)
     return () => clearInterval(t)
@@ -65,7 +65,7 @@ export default function App() {
         </nav>
         <main className={`relative min-h-0 min-w-0 flex-1 overflow-hidden sky-${s.settings.light}`}>
           {show && (webgl ? <Guard><Scene /><Labels /></Guard> : <Fallback />)}
-          {!show && <div className="absolute inset-0 grid place-content-center gap-3 text-center text-[#13233f]" role="status"><b className="text-xl">Menyiapkan kantor</b><div className="h-2 w-56 overflow-hidden rounded-full bg-white/60"><i className="block h-full bg-[#2a4fc0] transition-[width]" style={{ width: `${s.loaded * 20}%` }} /></div><span className="text-sm">{s.loaded} dari 5 karakter siap</span></div>}
+          {!show && <div className="absolute inset-0 grid place-content-center gap-3 text-center text-[#13233f]" role="status"><b className="text-xl">Menyiapkan kantor</b><div className="h-2 w-56 overflow-hidden rounded-full bg-white/60"><i className="block h-full bg-[#2a4fc0] transition-[width]" style={{ width: `${s.loaded * 20}%` }} /></div><span className="text-sm">{s.loaded * 20}% siap</span></div>}
           {show && <Controls />}
           {s.steer && s.selected && <div className="absolute inset-x-0 top-3 z-20 flex justify-center px-3"><div className="flex items-center gap-2 rounded-xl bg-[#141a26] py-1 pl-4 pr-1 text-sm text-white shadow-lg"><MousePointerClick size={17} />Klik lantai untuk mengarahkan {s.names[s.selected]}<button onClick={() => useOffice.setState({ steer: false })} aria-label="Selesai mengarahkan" className="grid size-10 place-items-center rounded-lg hover:bg-white/15"><X size={18} /></button></div></div>}
           <div aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-20 z-20 flex justify-center px-3">{s.toast && <div key={s.toast.id} className="rounded-xl bg-[#141a26] px-4 py-2.5 text-sm text-white shadow-lg">{s.toast.text}</div>}</div>

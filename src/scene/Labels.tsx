@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { IDS, MEMBER, STATUS, type MemberId } from '../data/team'
+import { MEMBER, STATUS, type MemberId } from '../data/team'
 import { sim } from '../sim/sim'
 import { useOffice } from '../store'
 
@@ -10,10 +10,10 @@ let hintEl: HTMLElement | null = null
 
 /** Label nama dan petunjuk objek: elemen DOM biasa di atas kanvas, posisinya diatur oleh LabelLayout. */
 export function Labels() {
-  const { names, status, selected, hovered, steer, settings, hint, dialog, discord } = useOffice()
+  const { names, status, selected, hovered, steer, settings, hint, dialog, discord, team } = useOffice()
   return (
     <div className="@container pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      {IDS.map((id) => {
+      {team.map((id) => {
         const on = selected === id, show = settings.labels || on || hovered === id
         return (
           <button key={id} ref={(e) => { LABEL[id] = e }} data-label={id} onClick={() => useOffice.getState().select(id)} aria-label={`Lihat profil ${names[id]}`} style={{ left: 0, top: 0, transform: 'translate(-999px,0)' }}
@@ -34,7 +34,7 @@ export function LabelLayout() {
   useFrame(({ camera, size }, dt) => {
     const put = (x: number, y: number, z: number) => { v.set(x, y, z).project(camera); return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height, front: v.z < 1 } }
     const done: { x: number; y: number; w: number; h: number }[] = []
-    const items = IDS.flatMap((id) => {
+    const items = useOffice.getState().team.flatMap((id) => {
       const el = LABEL[id]; if (!el) return []
       const a = sim.get(id), goal = a.from.seat && a.phase !== 'walk' && a.phase !== 'undock' ? 1.5 : 1.84, now = lift.current[id] ?? goal
       lift.current[id] = now + (goal - now) * Math.min(1, dt * 7)

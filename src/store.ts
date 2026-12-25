@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { IDS, MEMBER, PLACE, STATUS, TEAM, type MemberId, type Place, type Status } from './data/team'
 import { sim } from './sim/sim'
 import type { Pt } from './sim/pathfinding'
-import { DEFAULTS, type Config, type DiscordStatus, type Link, type Target } from './discord/presence'
+import { DEFAULTS, linkedIds, type Config, type DiscordStatus, type Link, type Target } from './discord/presence'
 
 export type View = 'dashboard' | 'team' | 'map' | 'settings'
 export type Light = 'siang' | 'sore' | 'malam'
@@ -18,12 +18,14 @@ const load = (): { settings?: Partial<Settings>; notes?: Note[]; names?: Partial
 }
 const saved = load()
 const each = <T,>(f: (id: MemberId) => T) => Object.fromEntries(IDS.map((id) => [id, f(id)])) as Record<MemberId, T>
+const teamOf = (local: Partial<Record<MemberId, string>>, c: Config) => { const l = linkedIds(local, c.anggota); return IDS.filter((id) => l[id]) }
 const clock = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
 export interface Linked { online: DiscordStatus; text: string; status: Status; target: Target; avatar: string | null }
 interface State {
   discord: Partial<Record<MemberId, Linked>>; discordLink: Link; discordMissing: MemberId[]; discordConfig: Config
   discordLocal: Partial<Record<MemberId, string>>; customNames: MemberId[]
+  team: MemberId[] // anggota yang punya ID Discord; hanya mereka yang tampil
   ready: boolean; loaded: number; failed: MemberId[]
   names: Record<MemberId, string>
   status: Record<MemberId, Status>; place: Record<MemberId, Place>; moving: Record<MemberId, boolean>
@@ -45,6 +47,7 @@ interface State {
   say: (text: string) => void; note: (text: string) => void
 }
 let uid = 1
+const EMPTY = 'Belum ada anggota dengan ID Discord'
 
 export const useOffice = create<State>((set, get) => {
   const move = (id: MemberId, status: Status, place: Exclude<Place, 'free'>) => {
@@ -52,9 +55,9 @@ export const useOffice = create<State>((set, get) => {
     set((s) => ({ status: { ...s.status, [id]: status }, place: { ...s.place, [id]: place }, moving: { ...s.moving, [id]: sim.get(id).phase !== 'settled' } }))
   }
   /** Mengubah status seseorang secara manual saat rapat berarti ia keluar dari rapat itu. */
-  const leaveMeeting = () => { if (get().meeting && !IDS.some((id) => get().status[id] === 'meeting')) set({ meeting: null }) }
+  const leaveMeeting = () => { if (get().meeting && !get().team.some((id) => get().status[id] === 'meeting')) set({ meeting: null }) }
   return {
-    ready: false, loaded: 0, failed: [],
+    team: teamOf(saved.discord ?? {}, DEFAULTS), ready: false, loaded: 0, failed: [],
     discord: {}, discordLink: 'off', discordMissing: [], discordConfig: DEFAULTS, discordLocal: saved.discord ?? {}, customNames: IDS.filter((id) => saved.names?.[id] && saved.names[id] !== MEMBER[id].name),
     names: each((id) => saved.names?.[id] || MEMBER[id].name),
     status: each(() => 'working'), place: each(() => 'desk'), moving: each(() => false),
@@ -85,15 +88,16 @@ export const useOffice = create<State>((set, get) => {
       get().note(`${get().names[id]} berjalan ke titik yang dipilih`)
       leaveMeeting()
     },
-    all: (status, text) => { IDS.forEach((id) => move(id, status, STATUS[status].place)); set({ meeting: null }); get().note(text); get().say(text) },
+    all: (status, text) => { if (!get().team.length) { get().say(EMPTY); return } get().team.forEach((id) => move(id, status, STATUS[status].place)); set({ meeting: null }); get().note(text); get().say(text) },
     toggleMeeting: () => {
-      const { meeting, status } = get()
+      const { meeting, status, team } = get()
       if (meeting) {
-        IDS.forEach((id) => { if (get().status[id] === 'meeting') { const b = meeting.before[id]; const back = b === 'meeting' ? 'working' : b; move(id, back, STATUS[back].place) } })
+        team.forEach((id) => { if (get().status[id] === 'meeting') { const b = meeting.before[id]; const back = b === 'meeting' ? 'working' : b; move(id, back, STATUS[back].place) } })
         set({ meeting: null }); get().note('Rapat selesai, tim kembali ke aktivitas sebelumnya'); get().say('Rapat selesai')
-      } else {
+      } else if (!team.length) get().say(EMPTY)
+      else {
         const before = { ...status }
-        IDS.forEach((id) => move(id, 'meeting', 'meeting'))
+        team.forEach((id) => move(id, 'meeting', 'meeting'))
         set({ meeting: { since: Date.now(), before, slide: 0 } }); get().note('Rapat tim dimulai'); get().say('Rapat dimulai, tim menuju ruang meeting')
         get().cam({ kind: 'shot', shot: 'meeting' })
       }
@@ -117,6 +121,21 @@ export const useOffice = create<State>((set, get) => {
   }
 })
 
+sim.setPresent(useOffice.getState().team)
+useOffice.subscribe((s, p) => { // ID Discord berubah: tampilkan atau keluarkan anggota
+  if (s.discordLocal === p.discordLocal && s.discordConfig === p.discordConfig) return
+  const team = teamOf(s.discordLocal, s.discordConfig)
+  if (team.join() === s.team.join()) return
+  sim.setPresent(team)
+  const fresh = <T,>(old: Record<MemberId, T>, v: T) => each((id) => (team.includes(id) && s.team.includes(id) ? old[id] : v))
+  const gone = (id: MemberId | null) => !!id && !team.includes(id)
+  useOffice.setState({
+    team, status: fresh<Status>(s.status, 'working'), place: fresh<Place>(s.place, 'desk'), moving: fresh(s.moving, false),
+    ...(gone(s.selected) ? { selected: null, steer: false, follow: false } : {}), ...(gone(s.hovered) ? { hovered: null } : {}),
+    ...(s.dialog?.kind === 'screen' && gone(s.dialog.id) ? { dialog: null } : {}),
+    ...(s.meeting && !team.some((id) => s.team.includes(id) && s.status[id] === 'meeting') ? { meeting: null } : {}),
+  })
+})
 sim.onArrive = (id) => useOffice.setState((s) => ({ moving: { ...s.moving, [id]: false } }))
 useOffice.subscribe((s, p) => {
   if (s.settings === p.settings && s.notes === p.notes && s.names === p.names && s.discordLocal === p.discordLocal) return

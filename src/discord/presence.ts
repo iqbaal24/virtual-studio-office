@@ -1,4 +1,4 @@
-import type { MemberId, Status } from '../data/team'
+import { IDS, type MemberId, type Status } from '../data/team'
 
 export type DiscordStatus = 'online' | 'idle' | 'dnd' | 'offline'
 export type Target = Status | 'creative'
@@ -24,6 +24,13 @@ export const DEFAULTS: Config = {
 }
 export const TARGETS: Target[] = ['working', 'available', 'meeting', 'break', 'gaming', 'away', 'creative']
 export const validId = (s: unknown): s is string => typeof s === 'string' && /^\d{17,20}$/.test(s)
+
+/** ID Discord tiap anggota; isian di browser ini didahulukan, dan ID kembar hanya berlaku bagi anggota pertama. */
+export function linkedIds(local: Partial<Record<MemberId, string>>, anggota: Config['anggota']): Partial<Record<MemberId, string>> {
+  const out: Partial<Record<MemberId, string>> = {}, used = new Set<string>()
+  for (const id of IDS) { const v = local[id] ?? anggota[id]; if (validId(v) && !used.has(v)) { used.add(v); out[id] = v } }
+  return out
+}
 
 /** Menerjemahkan presence Discord menjadi tujuan karakter dan kalimat aktivitas. */
 export function interpret(p: Presence, c: Config): { target: Target; text: string } {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULTS, interpret, readConfig, type Activity, type DiscordStatus } from './presence'
+import { DEFAULTS, interpret, linkedIds, readConfig, type Activity, type DiscordStatus } from './presence'
 
 const p = (s: DiscordStatus, activities: Activity[] = [], more = {}) => ({ discord_status: s, discord_user: { id: '1', username: 'x' }, activities, ...more })
 describe('presence Discord', () => {
@@ -12,6 +12,12 @@ describe('presence Discord', () => {
     ['Spotify', p('online', [{ type: 2, name: 'Spotify' }], { listening_to_spotify: true, spotify: { song: 'Lagu', artist: 'A' } }), 'working', 'Mendengarkan Lagu'],
     ['status kustom', p('online', [{ type: 4, name: 'Custom Status', state: 'lembur' }]), 'working', 'lembur'],
   ] as const)('%s', (_, presence, target, text) => expect(interpret(presence as never, DEFAULTS)).toEqual({ target, text }))
+  it('hanya anggota dengan ID sah yang dihitung', () => {
+    const a = '123456789012345678', b = '223456789012345678', anggota = { ...DEFAULTS.anggota, manager: a, frontend: b }
+    expect(linkedIds({}, DEFAULTS.anggota)).toEqual({})
+    expect(linkedIds({}, anggota)).toEqual({ manager: a, frontend: b })
+    expect(linkedIds({ manager: '', designer: '123', creator: b }, anggota)).toEqual({ frontend: b })
+  })
   it('mengabaikan konfigurasi yang salah', () => {
     const c = readConfig({ anggota: { manager: 123456789012345678, designer: '123456789012345678', backend: 'nama' }, status: { idle: 'tidur', dnd: 'working' } })
     expect(c.anggota.manager).toBe(''); expect(c.anggota.designer).toBe('123456789012345678'); expect(c.anggota.backend).toBe('')

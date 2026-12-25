@@ -41,6 +41,18 @@ describe('pergerakan', () => {
       expect(sim.agents.every((a) => a.place === place)).toBe(true)
     }
   })
+  it('anggota yang tidak hadir tidak ikut simulasi dan kembali dari mejanya', () => {
+    const sim = new OfficeSim()
+    sim.goTo('backend', 'lounge'); run(sim, 3)
+    sim.setPresent(['manager', 'frontend'])
+    expect(sim.agents.map((a) => a.id)).toEqual(['manager', 'frontend'])
+    sim.goTo('manager', 'meeting'); sim.goTo('frontend', 'lounge'); run(sim, 25)
+    expect(settled(sim)).toBe(true)
+    sim.setPresent([...IDS])
+    const b = sim.get('backend')
+    expect([b.x, b.z, b.phase, b.place]).toEqual([DESKS.backend.x, DESKS.backend.z, 'settled', 'desk'])
+    expect(sim.get('frontend').place).toBe('lounge')
+  })
   it('perintah acak yang saling menyela tidak pernah menembus objek', () => {
     let seed = 7
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647

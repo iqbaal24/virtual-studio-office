@@ -29,16 +29,20 @@ function Row({ id }: { id: MemberId }) {
     </button>
   )
 }
-const Team = () => (<><Title sub="Pilih anggota untuk melihat profil dan mengatur aktivitasnya.">Team Members</Title><div className="-mx-2 -mt-2 flex flex-col">{IDS.map((id) => <Row key={id} id={id} />)}</div></>)
+function Team() {
+  const team = useOffice((s) => s.team)
+  if (!team.length) return <><Title sub="Belum ada anggota. Isi ID Discord agar karakternya muncul di kantor.">Team Members</Title><Btn onClick={() => useOffice.getState().open('settings')}>Buka Settings</Btn></>
+  return <><Title sub="Pilih anggota untuk melihat profil dan mengatur aktivitasnya.">Team Members</Title><div className="-mx-2 -mt-2 flex flex-col">{team.map((id) => <Row key={id} id={id} />)}</div></>
+}
 
 function Dashboard() {
-  const s = useOffice(), n = (k: string) => IDS.filter((id) => s.status[id] === k).length
+  const s = useOffice(), n = (k: string) => s.team.filter((id) => s.status[id] === k).length
   return (
     <>
       <Title sub="Informasi kantor saat ini.">{s.settings.office}</Title>
       <div>
-        <div className="flex h-3 overflow-hidden rounded-full">{STATUSES.map((k) => n(k) > 0 && <i key={k} style={{ width: `${n(k) * 20}%`, background: STATUS[k].color }} />)}</div>
-        <ul className="mt-3 flex flex-col gap-2">{STATUSES.map((k) => <li key={k} className="flex items-center gap-2 text-sm"><Dot s={k} /><span className="flex-1">{STATUS[k].label}</span><span className="flex -space-x-2">{IDS.filter((id) => s.status[id] === k).map((id) => <Avatar key={id} id={id} size={26} className="ring-2 ring-panel" />)}</span><b className="w-4 text-right tabular-nums">{n(k)}</b></li>)}</ul>
+        <div className="flex h-3 overflow-hidden rounded-full">{STATUSES.map((k) => n(k) > 0 && <i key={k} style={{ width: `${(n(k) / s.team.length) * 100}%`, background: STATUS[k].color }} />)}</div>
+        <ul className="mt-3 flex flex-col gap-2">{STATUSES.map((k) => <li key={k} className="flex items-center gap-2 text-sm"><Dot s={k} /><span className="flex-1">{STATUS[k].label}</span><span className="flex -space-x-2">{s.team.filter((id) => s.status[id] === k).map((id) => <Avatar key={id} id={id} size={26} className="ring-2 ring-panel" />)}</span><b className="w-4 text-right tabular-nums">{n(k)}</b></li>)}</ul>
       </div>
       <div className="grid grid-cols-2 gap-2"><Btn onClick={s.toggleMeeting} kind="solid">{s.meeting ? 'Akhiri rapat' : 'Mulai rapat'}</Btn><Btn onClick={() => useOffice.setState({ dialog: { kind: 'board' } })}>Catatan tim</Btn></div>
       <div className="flex flex-col gap-2"><H3>Aktivitas terbaru</H3><ol className="flex flex-col gap-2 text-sm">{s.log.slice(0, 9).map((l) => <li key={l.id} className="flex gap-3"><time className="shrink-0 tabular-nums text-mute">{l.time}</time><span>{l.text}</span></li>)}</ol></div>
@@ -51,7 +55,7 @@ function MapView() {
     <>
       <Title sub="Pilih area untuk mengarahkan kamera ke sana.">Office Map</Title><OfficeMap />
       <ul className="-mx-2 flex flex-col">{ZONES.map((z) => {
-        const here = IDS.filter((id) => s.place[id] === (z.id === 'workspace' ? 'desk' : z.id))
+        const here = s.team.filter((id) => s.place[id] === (z.id === 'workspace' ? 'desk' : z.id))
         return <li key={z.id}><button onClick={() => s.cam({ kind: 'shot', shot: z.id as Shot })} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-soft"><MapPin size={16} className="text-mute" /><span className="flex-1">{z.label}</span><span className="flex -space-x-2">{here.map((id) => <Avatar key={id} id={id} size={26} className="ring-2 ring-panel" />)}</span></button></li>
       })}</ul>
     </>
@@ -78,7 +82,7 @@ function DiscordSettings() {
           <input id={`discord-${id}`} inputMode="numeric" autoComplete="off" placeholder="Discord User ID" value={v} onChange={(e) => { const t = e.target.value.trim(); useOffice.setState((x) => ({ discordLocal: { ...x.discordLocal, [id]: t } })) }} className="min-h-11 rounded-lg border border-line bg-transparent px-3 font-normal" />
           {note && <span className="text-[13px] font-normal text-mute">{note}</span>}</label>
       })}
-      <p className="text-[13px] text-mute">Isian di sini hanya berlaku di browser ini. Agar berlaku bagi semua pengunjung, salin ke discord.json.</p>
+      <p className="text-[13px] text-mute">Hanya anggota dengan User ID yang muncul di kantor. Isian di sini hanya berlaku di browser ini. Agar berlaku bagi semua pengunjung, salin ke discord.json.</p>
       <Btn onClick={copy}>Salin untuk discord.json</Btn>{copied && <p className="text-[13px]" role="status">{copied}</p>}
     </section>
   )

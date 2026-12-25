@@ -120,14 +120,14 @@ export function drawScreen(g: C, id: MemberId, t: number, status: Status, name: 
 
 // ─────────── Layar presentasi ───────────
 export const SLIDES = ['Progres sprint', 'Prioritas minggu ini', 'Pembagian tugas']
-export function drawSlide(g: C, slide: number, office: string, names: Record<MemberId, string>) {
+export function drawSlide(g: C, slide: number, office: string, names: Record<MemberId, string>, team: MemberId[]) {
   const W = 768, H = 432; g.save(); g.scale(g.canvas.width / W, g.canvas.height / H)
   if (slide < 0) { box(g, 0, 0, W, H, '#16233f'); logo(g, W / 2 - 40, 120, 80, '#ffffff', '#ffb35c'); g.textAlign = 'center'; text(g, office, W / 2, 268, 44, '#ffffff', 700); text(g, 'Klik meja untuk memulai rapat', W / 2, 312, 22, '#a9b9d8') }
   else {
     box(g, 0, 0, W, H, '#ffffff'); box(g, 0, 0, 14, H, '#2a5bd7'); text(g, SLIDES[slide], 54, 78, 40, '#15181e', 700)
     if (slide === 0) [['Desain', 0.86, '#c9796a'], ['Frontend', 0.68, '#2f8f83'], ['Backend', 0.74, '#6b5a47'], ['Konten', 0.52, '#f0b429']].forEach(([n, v, c], i) => { const y = 124 + i * 68; text(g, n as string, 54, y + 24, 22, '#39404d'); box(g, 200, y, 440, 34, '#eceff4', 8); box(g, 200, y, 440 * (v as number), 34, c as string, 8); text(g, `${Math.round((v as number) * 100)}%`, 660, y + 25, 22, '#15181e', 700) })
     if (slide === 1) ['Uji tampilan di tablet', 'Percepat halaman pesanan', 'Rilis video peluncuran'].forEach((s, i) => { box(g, 54, 120 + i * 92, 640, 74, '#eef2fc', 12); box(g, 74, 139 + i * 92, 36, 36, '#2a5bd7', 18); g.textAlign = 'center'; text(g, String(i + 1), 92, 164 + i * 92, 20, '#fff', 700); g.textAlign = 'left'; text(g, s, 132, 166 + i * 92, 26, '#15181e', 600) })
-    if (slide === 2) (['designer', 'frontend', 'backend', 'creator'] as MemberId[]).forEach((id, i) => { const x = 54 + (i % 2) * 326, y = 118 + ((i / 2) | 0) * 144; box(g, x, y, 308, 126, MEMBER[id].color, 12); text(g, names[id], x + 22, y + 44, 28, '#ffffff', 700); text(g, MEMBER[id].tasks[1], x + 22, y + 80, 19, '#ffffffdd') })
+    if (slide === 2) (['designer', 'frontend', 'backend', 'creator'] as MemberId[]).filter((id) => team.includes(id)).forEach((id, i) => { const x = 54 + (i % 2) * 326, y = 118 + ((i / 2) | 0) * 144; box(g, x, y, 308, 126, MEMBER[id].color, 12); text(g, names[id], x + 22, y + 44, 28, '#ffffff', 700); text(g, MEMBER[id].tasks[1], x + 22, y + 80, 19, '#ffffffdd') })
   }
   g.restore()
 }

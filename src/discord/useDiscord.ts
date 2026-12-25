@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { IDS, STATUS, type MemberId } from '../data/team'
 import { useOffice } from '../store'
-import { connect, DEFAULTS, interpret, readConfig, validId, type Presence } from './presence'
+import { connect, DEFAULTS, interpret, linkedIds, readConfig, type Presence } from './presence'
 
 const pending = new Map<MemberId, Presence>()
 const timers = new Map<MemberId, number>()
@@ -30,11 +30,11 @@ export function useDiscord() {
     if (location.protocol === 'file:') return
     fetch('./discord.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) useOffice.setState({ discordConfig: readConfig(j) }) }).catch(() => {})
   }, [])
-  const key = IDS.map((id) => { const v = local[id] ?? cfg.anggota[id]; return validId(v) ? v : '' }).join(',')
+  const linked = linkedIds(local, cfg.anggota), key = IDS.map((id) => linked[id] ?? '').join(',')
   useEffect(() => {
     if (!ready) return
     const ids = key.split(','), who = new Map<string, MemberId>()
-    IDS.forEach((m, i) => { if (ids[i] && !who.has(ids[i])) who.set(ids[i], m) })
+    IDS.forEach((m, i) => { if (ids[i]) who.set(ids[i], m) })
     useOffice.setState({ discord: {}, discordMissing: [], discordLink: who.size ? 'connecting' : 'off' })
     if (!who.size) return
     const stop = connect(cfg.server || DEFAULTS.server, [...who.keys()], {

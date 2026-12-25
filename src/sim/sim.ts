@@ -14,6 +14,7 @@ export interface Agent {
   wait: number; stuck: number; force: boolean; speed: number; h0: number
 }
 
+const atDesk = (id: MemberId): Omit<Agent, 'id'> => ({ x: DESKS[id].x, z: DESKS[id].z, h: DESKS[id].h, clip: DESKS[id].clip, phase: 'settled', k: 0, path: [], place: 'desk', target: DESKS[id], from: DESKS[id], wait: 0, stuck: 0, force: false, speed: 0, h0: 0 })
 const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const ease = (t: number) => t * t * (3 - 2 * t)
 
@@ -22,9 +23,17 @@ const ease = (t: number) => t * t * (3 - 2 * t)
  * jadi dapat diuji sendiri dan nantinya dapat disinkronkan dari server.
  */
 export class OfficeSim {
-  agents: Agent[] = IDS.map((id) => ({ id, x: DESKS[id].x, z: DESKS[id].z, h: DESKS[id].h, clip: DESKS[id].clip, phase: 'settled', k: 0, path: [], place: 'desk', target: DESKS[id], from: DESKS[id], wait: 0, stuck: 0, force: false, speed: 0, h0: 0 }))
+  private everyone: Agent[] = IDS.map((id) => ({ id, ...atDesk(id) }))
+  /** Anggota yang hadir; yang tidak hadir tidak bergerak dan tidak menghalangi siapa pun. */
+  agents: Agent[] = this.everyone
   onArrive: (id: MemberId) => void = () => {}
-  get = (id: MemberId) => this.agents.find((a) => a.id === id)!
+  get = (id: MemberId) => this.everyone.find((a) => a.id === id)!
+
+  /** Menentukan siapa yang hadir. Anggota yang baru hadir mulai dari mejanya. */
+  setPresent(ids: MemberId[]) {
+    for (const a of this.everyone) if (ids.includes(a.id) && !this.agents.includes(a)) Object.assign(a, atDesk(a.id))
+    this.agents = this.everyone.filter((a) => ids.includes(a.id))
+  }
 
   goTo(id: MemberId, place: Exclude<Place, 'free'>) {
     const a = this.get(id)

@@ -1,6 +1,6 @@
 # Virtual Studio Office
 
-Kantor virtual 3D dengan lima anggota tim. React, TypeScript, Tailwind CSS, React Three Fiber.
+Kantor virtual 3D dengan hingga lima anggota tim. Hanya anggota yang punya ID Discord yang muncul. React, TypeScript, Tailwind CSS, React Three Fiber.
 
 ## Menjalankan
 

@@ -3,7 +3,6 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { IDS } from '../data/team'
 import { useOffice, type Light } from '../store'
 import { CameraRig, FOV } from './CameraRig'
 import { Character } from './Character'
@@ -34,13 +33,13 @@ function Lights() {
   )
 }
 export default function Scene() {
-  const q = useOffice((s) => s.settings.quality), [scale, setScale] = useState(1)
+  const team = useOffice((s) => s.team), q = useOffice((s) => s.settings.quality), [scale, setScale] = useState(1)
   const max = { ringan: 1, standar: 1.75, tinggi: 2 }[q], dpr = Math.max(0.75, Math.min(devicePixelRatio || 1, max) * scale)
   return (
     <Canvas shadows={{ type: THREE.PCFSoftShadowMap }} dpr={dpr} camera={{ fov: FOV, near: 1.2, far: 160, position: [4, 15, 22] }}
       gl={{ antialias: true, alpha: true, toneMapping: THREE.NeutralToneMapping, powerPreference: 'high-performance' }} style={{ touchAction: 'none' }} aria-label="Kantor virtual 3D" role="application">
       {q !== 'tinggi' && <PerformanceMonitor onDecline={() => setScale((s) => Math.max(0.6, s - 0.15))} onIncline={() => setScale((s) => Math.min(1, s + 0.1))} flipflops={4} />}
-      <Lights /><Office />{IDS.map((id) => <Character key={id} id={id} />)}<LabelLayout /><CameraRig />
+      <Lights /><Office />{team.map((id) => <Character key={id} id={id} />)}<LabelLayout /><CameraRig />
     </Canvas>
   )
 }
