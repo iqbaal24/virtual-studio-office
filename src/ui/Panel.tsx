@@ -10,11 +10,11 @@ import { OfficeMap } from './OfficeMap'
 const ICON = { desk: Monitor, collab: Users, meeting: Presentation, lounge: Sofa, creative: Video, gaming: Gamepad2, coffee: Coffee }
 
 export function Panel() {
-  const view = useOffice((s) => s.view), sel = useOffice((s) => s.selected)
+  const view = useOffice((s) => s.view), sel = useOffice((s) => s.selected), synced = useOffice((s) => s.synced)
   return (
     <aside aria-label="Panel informasi" className="absolute inset-x-0 bottom-0 z-30 flex max-h-[58%] flex-col rounded-t-2xl bg-panel shadow-2xl sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:max-h-[64%] sm:w-72 sm:rounded-2xl lg:static lg:max-h-none lg:w-80 lg:shrink-0 lg:rounded-none lg:border-l lg:border-line lg:shadow-none">
       <button onClick={() => useOffice.setState({ panel: false, steer: false })} aria-label="Tutup panel" title="Tutup panel" className="absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-lg text-mute hover:bg-soft"><X size={20} /></button>
-      <div className="flex flex-col gap-5 overflow-y-auto overscroll-contain p-4 pt-5">{sel ? <Profile id={sel} /> : { dashboard: <Dashboard />, team: <Team />, map: <MapView />, settings: <SettingsView /> }[view]}</div>
+      <div className="flex flex-col gap-5 overflow-y-auto overscroll-contain p-4 pt-5">{!synced && view !== 'settings' ? <p className="pr-10 text-sm text-mute" role="status">Memuat anggota dari Discord…</p> : sel ? <Profile id={sel} /> : { dashboard: <Dashboard />, team: <Team />, map: <MapView />, settings: <SettingsView /> }[view]}</div>
     </aside>
   )
 }

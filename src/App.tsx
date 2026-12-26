@@ -55,7 +55,7 @@ export default function App() {
   }, [s.meeting?.since])
   useEffect(() => { if (!s.toast) return; const t = setTimeout(() => useOffice.setState({ toast: null }), 3200); return () => clearTimeout(t) }, [s.toast])
 
-  const show = fonts && s.ready
+  const show = fonts && s.ready && s.synced
   return (
     <div className="flex h-full flex-col">
       <Header />

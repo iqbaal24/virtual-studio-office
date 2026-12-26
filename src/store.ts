@@ -26,6 +26,7 @@ interface State {
   discord: Partial<Record<MemberId, Linked>>; discordLink: Link; discordMissing: MemberId[]; discordConfig: Config
   discordLocal: Partial<Record<MemberId, string>>; customNames: MemberId[]
   team: MemberId[] // anggota yang punya ID Discord; hanya mereka yang tampil
+  synced: boolean // data Discord pertama sudah diterima (atau menyerah menunggu); sebelum itu nama contoh jangan ditampilkan
   ready: boolean; loaded: number; failed: MemberId[]
   names: Record<MemberId, string>
   status: Record<MemberId, Status>; place: Record<MemberId, Place>; moving: Record<MemberId, boolean>
@@ -57,7 +58,7 @@ export const useOffice = create<State>((set, get) => {
   /** Mengubah status seseorang secara manual saat rapat berarti ia keluar dari rapat itu. */
   const leaveMeeting = () => { if (get().meeting && !get().team.some((id) => get().status[id] === 'meeting')) set({ meeting: null }) }
   return {
-    team: teamOf(saved.discord ?? {}, DEFAULTS), ready: false, loaded: 0, failed: [],
+    team: teamOf(saved.discord ?? {}, DEFAULTS), synced: false, ready: false, loaded: 0, failed: [],
     discord: {}, discordLink: 'off', discordMissing: [], discordConfig: DEFAULTS, discordLocal: saved.discord ?? {}, customNames: IDS.filter((id) => saved.names?.[id] && saved.names[id] !== MEMBER[id].name),
     names: each((id) => saved.names?.[id] || MEMBER[id].name),
     status: each(() => 'working'), place: each(() => 'desk'), moving: each(() => false),
